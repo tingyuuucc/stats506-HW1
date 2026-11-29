@@ -8,7 +8,7 @@ execute:
   message: false
 ---
 
-```{r}
+```{r setup}
 library(haven)
 library(dplyr)
 library(tidyr)
@@ -17,13 +17,15 @@ library(survey)
 library(marginaleffects)
 library(knitr)
 
-# avoid errors when a stratum contains only one PSU
+# Avoid errors when a stratum contains only one PSU
 options(survey.lonely.psu = "adjust")
 
 YEARS <- c(2010, 2012, 2014, 2016, 2018, 2021, 2022, 2024)
 ```
-```{r}
-# load data and select survey years
+
+# 1. Load data and select survey years
+
+```{r load}
 gss <- read_dta("gss7224_r3a.dta") |>
   rename_with(tolower)
 
@@ -33,58 +35,65 @@ gss_sub <- gss |>
 table(gss_sub$year)
 ```
 
-exclude the 2016–2020 panel sample
+# 2. Exclude the 2016–2020 panel sample
 
-The 2016–2020 panel uses a different design and is excluded. The GSS 1972–2024 cumulative file contains only the cross-sectional samples (the panel is released as a separate file), so no panel respondents are in this data. As a check, the yearly sample sizes below should match the cross-sectional sample sizes reported in the GSS codebook.
+The 2016–2020 panel uses a different design and is excluded. The GSS
+1972–2024 cumulative file contains only the cross-sectional samples (the panel
+is released as a separate file), so no panel respondents are in this data.
+As a check, the yearly sample sizes below should match the cross-sectional
+sample sizes reported in the GSS codebook.
 
-```{r}
-# sample size by year; compare with the cross-section Ns in the codebook
-
+```{r panel-check}
+# Sample size by year; compare with the cross-section Ns in the codebook
+# (e.g., 2016 = 2,867; 2018 = 2,348; 2021 = 4,032; 2022 = 3,544)
 table(gss_sub$year)
 ```
-```{r}
+
+```{r drop-reasons}
+# Reasons respondents are dropped, by year (before any filtering)
 gss_sub |>
   mutate(across(c(partyid, happy), ~ as.numeric(zap_labels(.x)))) |>
   group_by(year) |>
   summarise(
-    n             = n(),
-    party_missing = sum(is.na(partyid)),
-    other_party   = sum(partyid %in% 7, na.rm = TRUE),
-    happy_missing = sum(!happy %in% 1:3),
-    age_missing   = sum(is.na(age)),
+    n              = n(),
+    party_missing  = sum(is.na(partyid)),
+    other_party    = sum(partyid %in% 7, na.rm = TRUE),
+    happy_missing  = sum(!happy %in% 1:3),
+    age_missing    = sum(is.na(age)),
     weight_missing = sum(is.na(wtssps))
   ) |>
   kable(caption = "Reasons for exclusion by year")
 ```
 
-```{r}
-# recode variables
+# 3. Recode variables
+
+```{r clean}
 gss_clean <- gss_sub |>
-  # drop other party (partyid = 7), missing happy, and missing main weight
+  # Drop other party (partyid = 7), missing happy, and missing main weight
   filter(partyid %in% 0:6, happy %in% 1:3, !is.na(wtssps)) |>
   mutate(across(c(happy, partyid, sex, race, marital, region),
                 ~ as.numeric(zap_labels(.x))),
          across(c(age, educ, realinc, wtssps, wtssnrps, vpsu, vstrat),
                 ~ as.numeric(zap_labels(.x)))) |>
   mutate(
-    # outcome
+    # Outcome
     very_happy = as.integer(happy == 1),
     happy3 = factor(happy, levels = 3:1,
-                    labels = c("Not too happy", "Pretty happy", "Very happy"), 
+                    labels = c("Not too happy", "Pretty happy", "Very happy"),
                     ordered = TRUE),
 
-    # main predictor: Dem/leaner (0-2), Ind (3), Rep/leaner (4-6)
+    # Main predictor: Dem/leaner (0-2), Ind (3), Rep/leaner (4-6)
     party = factor(case_when(partyid <= 2 ~ "Dem",
                              partyid == 3 ~ "Ind",
                              TRUE         ~ "Rep"),
                    levels = c("Dem", "Ind", "Rep")),
-    # robustness: stricter definition, leaners (2, 4) set to NA
+    # Robustness: stricter definition, leaners (2, 4) set to NA
     party_strict = factor(case_when(partyid %in% 0:1 ~ "Dem",
                                     partyid == 3     ~ "Ind",
                                     partyid %in% 5:6 ~ "Rep"),
                           levels = c("Dem", "Ind", "Rep")),
 
-    # time
+    # Time
     year_f = factor(year, levels = YEARS),
     period = factor(case_when(year <= 2018 ~ "Pre-pandemic (2010-2018)",
                               year <= 2022 ~ "Pandemic era (2021-2022)",
@@ -93,32 +102,33 @@ gss_clean <- gss_sub |>
                                "Pandemic era (2021-2022)",
                                "Later (2024)")),
 
-    # covariates
+    # Covariates
     sex     = factor(sex, 1:2, c("Male", "Female")),
     race    = factor(race, 1:3, c("White", "Black", "Other")),
     marital = factor(marital, 1:5,
-                     c("Married", "Widowed", "Divorced", "Separated", "Never married")),
-    region  = factor(region, 1:9,
-                     c("New England", "Middle Atlantic", "E. Nor. Central", 
-                       "W. Nor. Central", "South Atlantic", "E. Sou. Central",  "W. Sou. Central", "Mountain", "Pacific"))
+                     c("Married", "Widowed", "Divorced", "Separated",
+                       "Never married")),
+    # region is coded as 4 Census regions in this release
+    region  = factor(region, 1:4,
+                     c("Northeast", "Midwest", "South", "West"))
   ) |>
   # realinc: quartiles computed within each year; missing as its own category
   group_by(year) |>
   mutate(inc_q = ntile(realinc, 4)) |>
   ungroup() |>
   mutate(
-    inc_q = factor(ifelse(is.na(inc_q), "Missing", paste0("Q", inc_q)), 
+    inc_q = factor(ifelse(is.na(inc_q), "Missing", paste0("Q", inc_q)),
                    levels = c("Q1", "Q2", "Q3", "Q4", "Missing")),
-    # flag respondents with complete data on the other covariates
+    # Flag respondents with complete data on the other covariates
     cc = complete.cases(age, sex, race, educ, marital, region)
   )
 
-# number of missing values in each covariate
+# Number of missing values in each covariate
 gss_clean |>
   summarise(across(c(age, sex, race, educ, marital, region), ~ sum(is.na(.x)))) |>
   kable(caption = "Missing values in covariates")
 
-# analytic sample: year x party
+# Analytic sample: year x party
 gss_clean |>
   filter(cc) |>
   count(year, party) |>
@@ -126,7 +136,7 @@ gss_clean |>
   mutate(Total = Dem + Ind + Rep) |>
   kable(caption = "Analytic sample size by year and party")
 
-# missing age / race by year
+# Missing age and race by year (after dropping other party / missing happy)
 gss_clean |>
   group_by(year) |>
   summarise(n         = n(),
@@ -135,9 +145,306 @@ gss_clean |>
             kept      = sum(cc),
             pct_kept  = round(mean(cc), 3)) |>
   kable(caption = "Covariate missingness and share retained by year")
-  
+
 saveRDS(gss_clean, "gss_clean.rds")
 ```
+
+# 4. Survey design
+
+`wtssps` is the main weight, `vstrat` defines the strata, and `vpsu` defines
+the PSUs. The design is built on the full data and then restricted to the
+analytic sample with `subset()`, which keeps the variance estimates correct.
+
+```{r design}
+des_all <- svydesign(ids = ~vpsu, strata = ~vstrat, weights = ~wtssps,
+                     nest = TRUE, data = gss_clean)
+des <- subset(des_all, cc)
+```
+
+# 5. Descriptive results (unadjusted)
+
+```{r descriptive, fig.width=7, fig.height=4}
+desc <- svyby(~very_happy, ~year + party, des, svymean, na.rm = TRUE)
+
+desc_df <- as.data.frame(desc) |>
+  mutate(lower = very_happy - 1.96 * se,
+         upper = very_happy + 1.96 * se)
+
+ggplot(desc_df, aes(year, very_happy, color = party)) +
+  geom_line() +
+  geom_point() +
+  geom_errorbar(aes(ymin = lower, ymax = upper), width = 0.3) +
+  geom_vline(xintercept = 2020, linetype = "dashed", color = "grey50") +
+  scale_x_continuous(breaks = YEARS) +
+  scale_y_continuous(labels = scales::percent) +
+  scale_color_manual(values = c(Dem = "#2c6db5", Ind = "grey45", Rep = "#c0392b")) +
+  labs(x = "Survey year", y = "Weighted % 'very happy'", color = "Party",
+       title = "Unadjusted share reporting 'very happy'") +
+  theme_minimal()
+```
+
+# 6. Main model: survey-weighted logistic regression (party × year)
+
+```{r main-model}
+f_main <- very_happy ~ party * year_f + age + I(age^2) + sex + race + educ +
+  marital + region + inc_q
+
+m_main <- svyglm(f_main, design = des, family = quasibinomial())
+
+summary(m_main)
+
+# Joint Wald test of the party x year interaction: does the gap change over time?
+regTermTest(m_main, ~ party:year_f)
+```
+## 6.1 Adjusted predicted probabilities by party and year
+
+Each respondent's party is set to Dem, Ind, and Rep in turn, and predictions
+are averaged (with survey weights) over that year's covariate distribution.
+
+```{r predictions, fig.width=7, fig.height=4}
+get_preds <- function(model) {
+  avg_predictions(model,
+                  variables = list(party = c("Dem", "Ind", "Rep")),
+                  by = c("year_f", "party"),
+                  wts = "(weights)") |>
+    as.data.frame() |>
+    mutate(year = as.numeric(as.character(year_f)))
+}
+
+pred_main <- get_preds(m_main)
+
+pred_main |>
+  mutate(cell = sprintf("%.3f [%.3f, %.3f]", estimate, conf.low, conf.high)) |>
+  select(year, party, cell) |>
+  pivot_wider(names_from = party, values_from = cell) |>
+  kable(caption = "Adjusted predicted probability of 'very happy' (95% CI)")
+
+ggplot(pred_main, aes(year, estimate, color = party)) +
+  geom_line(position = position_dodge(width = 0.5)) +
+  geom_point(position = position_dodge(width = 0.5)) +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high), width = 0.3, position = position_dodge(width = 0.5)) +
+  geom_vline(xintercept = 2020, linetype = "dashed", color = "grey50") +
+  scale_x_continuous(breaks = YEARS) +
+  scale_y_continuous(labels = scales::percent) +
+  scale_color_manual(values = c(Dem = "#2c6db5", Ind = "grey45", Rep = "#c0392b")) +
+  labs(x = "Survey year", y = "Adjusted P(very happy)", color = "Party",
+       title = "Adjusted predicted probability of reporting 'very happy'") +
+  theme_minimal()
+```
+## 6.2 Adjusted Republican − Democrat gap by year
+
+```{r gaps, fig.width=7, fig.height=4}
+get_gaps <- function(model, by = "year_f") {
+  avg_comparisons(model,
+                  variables = list(party = c("Dem", "Rep")),  # Rep - Dem
+                  by = by,
+                  wts = "(weights)") |>
+    as.data.frame()
+}
+
+gap_main <- get_gaps(m_main) |>
+  mutate(year = as.numeric(as.character(year_f)))
+
+gap_main |>
+  select(year, estimate, conf.low, conf.high, p.value) |>
+  mutate(across(estimate:conf.high, ~ round(.x, 3)),
+         p.value = format.pval(p.value, digits = 3, eps = 0.001)) |>
+  kable(caption = "Adjusted Republican - Democrat gap in P(very happy)")
+
+ggplot(gap_main, aes(year, estimate)) +
+  geom_hline(yintercept = 0, color = "grey40") +
+  geom_vline(xintercept = 2020, linetype = "dashed", color = "grey50") +
+  geom_pointrange(aes(ymin = conf.low, ymax = conf.high)) +
+  geom_line() +
+  scale_x_continuous(breaks = YEARS) +
+  scale_y_continuous(labels = scales::label_number(scale = 100, suffix = " pp")) +
+  labs(x = "Survey year", y = "Rep - Dem (percentage points)",
+       title = "Adjusted partisan gap in reporting 'very happy'") +
+  theme_minimal()
+```
+## 6.3 Gap by period and comparisons between periods
+
+```{r period-gaps}
+# period is not a model variable, so map year_f to periods with a `by` data frame.
+# Labels are numbered so the output rows are always in this order (b1, b2, b3).
+period_map <- data.frame(
+  year_f = factor(YEARS, levels = YEARS),
+  by     = c(rep("1. Pre-pandemic (2010-2018)", 5),
+             rep("2. Pandemic era (2021-2022)", 2),
+             "3. Later (2024)")
+)
+
+gap_period <- get_gaps(m_main, by = period_map)
+
+# Check the row order before using positional hypotheses (b1, b2, b3)
+stopifnot(gap_period$by == c("1. Pre-pandemic (2010-2018)",
+                             "2. Pandemic era (2021-2022)",
+                             "3. Later (2024)"))
+
+gap_period |>
+  select(period = by, estimate, conf.low, conf.high, p.value) |>
+  mutate(across(estimate:conf.high, ~ round(.x, 3)),
+         p.value = format.pval(p.value, digits = 3, eps = 0.001)) |>
+  kable(caption = "Adjusted Rep - Dem gap by period")
+
+# Differences in the gap between periods
+# (b2 - b1: pandemic vs. pre; b3 - b1: later vs. pre; b3 - b2: later vs. pandemic)
+avg_comparisons(m_main,
+                variables = list(party = c("Dem", "Rep")),
+                by = period_map,
+                wts = "(weights)",
+                hypothesis = c("b2 - b1 = 0", "b3 - b1 = 0", "b3 - b2 = 0")) |>
+  as.data.frame() |>
+  mutate(comparison = c("Pandemic era - Pre-pandemic",
+                        "Later - Pre-pandemic",
+                        "Later - Pandemic era")) |>
+  select(comparison, estimate, conf.low, conf.high, p.value) |>
+  mutate(across(estimate:conf.high, ~ round(.x, 3)),
+         p.value = format.pval(p.value, digits = 3, eps = 0.001)) |>
+  kable(caption = "Change in the adjusted gap between periods")
+```
+## 6.4 Sensitivity: pre-pandemic period excluding 2012
+
+The 2012 gap is much larger than in any other pre-pandemic year, so the period comparison is repeated with 2012 treated as its own group.
+
+```{r}
+# Sensitivity: pre-pandemic period excluding the 2012 outlier
+period_map2 <- data.frame(
+  year_f = factor(YEARS, levels = YEARS),
+  by     = c("1. Pre-pandemic excl. 2012", "2. 2012",
+             rep("1. Pre-pandemic excl. 2012", 3),
+             rep("3. Pandemic era (2021-2022)", 2),
+             "4. Later (2024)")
+)
+
+gap_period2 <- get_gaps(m_main, by = period_map2)
+stopifnot(gap_period2$by == sort(unique(period_map2$by)))
+
+avg_comparisons(m_main,
+                variables = list(party = c("Dem", "Rep")),
+                by = period_map2,
+                wts = "(weights)",
+                hypothesis = c("b3 - b1 = 0", "b4 - b1 = 0")) |>
+  as.data.frame() |>
+  mutate(comparison = c("Pandemic era - Pre (excl. 2012)",
+                        "Later - Pre (excl. 2012)")) |>
+  select(comparison, estimate, conf.low, conf.high, p.value) |>
+  mutate(across(estimate:conf.high, ~ round(.x, 3)),
+         p.value = format.pval(p.value, digits = 3, eps = 0.001)) |>
+  kable(caption = "Change in the gap, pre-pandemic period excluding 2012")
+```
+# 7. Robustness checks
+
+Each check re-estimates the main model and compares the yearly Rep − Dem gap.
+
+```{r robust-weight}
+# (a) Alternative survey weight: wtssnrps
+des_nr <- svydesign(ids = ~vpsu, strata = ~vstrat, weights = ~wtssnrps,
+                    nest = TRUE,
+                    data = filter(gss_clean, !is.na(wtssnrps))) |>
+  subset(cc)
+
+m_nr <- svyglm(f_main, design = des_nr, family = quasibinomial())
+gap_nr <- get_gaps(m_nr)
+```
+
+```{r robust-income}
+# (b) Complete cases for income (drop respondents with missing realinc)
+des_cc <- subset(des, inc_q != "Missing")
+des_cc$variables$inc_q <- droplevels(des_cc$variables$inc_q)
+
+m_cc <- svyglm(f_main, design = des_cc, family = quasibinomial())
+gap_cc <- get_gaps(m_cc)
+```
+
+```{r robust-party}
+# (c) Stricter party definition (leaners excluded)
+des_strict <- subset(des, !is.na(party_strict))
+des_strict$variables$party <- des_strict$variables$party_strict
+
+m_strict <- svyglm(f_main, design = des_strict, family = quasibinomial())
+gap_strict <- get_gaps(m_strict)
+```
+
+```{r robust-missing}
+# (e) Keep respondents with missing age or race:
+#     age groups and race with a "Missing" category
+#     (age and race nonresponse is concentrated in 2021-2024)
+gss_miss <- gss_clean |>
+  mutate(
+    age_grp = cut(age, breaks = c(17, 29, 44, 64, Inf),
+                  labels = c("18-29", "30-44", "45-64", "65+")),
+    age_grp = forcats::fct_na_value_to_level(age_grp, level = "Missing"),
+    race_m  = forcats::fct_na_value_to_level(race, level = "Missing"),
+    cc_miss = complete.cases(sex, educ, marital, region)
+  )
+
+des_miss <- svydesign(ids = ~vpsu, strata = ~vstrat, weights = ~wtssps,
+                      nest = TRUE, data = gss_miss) |>
+  subset(cc_miss)
+
+f_miss <- very_happy ~ party * year_f + age_grp + sex + race_m + educ +
+  marital + region + inc_q
+
+m_miss <- svyglm(f_miss, design = des_miss, family = quasibinomial())
+gap_miss <- get_gaps(m_miss)
+```
+
+```{r robust-compare, fig.width=7, fig.height=4.5}
+gap_all <- bind_rows(
+  mutate(gap_main,   spec = "Main (wtssps)"),
+  mutate(gap_nr,     spec = "Weight: wtssnrps"),
+  mutate(gap_cc,     spec = "Income complete cases"),
+  mutate(gap_strict, spec = "Strict party (no leaners)"),
+  mutate(gap_miss,   spec = "Missing-category for age/race")
+) |>
+  mutate(year = as.numeric(as.character(year_f)),
+         spec = factor(spec, levels = unique(spec)))
+
+gap_all |>
+  mutate(cell = sprintf("%.3f [%.3f, %.3f]", estimate, conf.low, conf.high)) |>
+  select(year, spec, cell) |>
+  pivot_wider(names_from = spec, values_from = cell) |>
+  kable(caption = "Adjusted Rep - Dem gap across specifications")
+
+ggplot(gap_all, aes(year, estimate, color = spec)) +
+  geom_hline(yintercept = 0, color = "grey40") +
+  geom_vline(xintercept = 2020, linetype = "dashed", color = "grey50") +
+  geom_pointrange(aes(ymin = conf.low, ymax = conf.high),
+                  position = position_dodge(width = 0.8), size = 0.3) +
+  scale_x_continuous(breaks = YEARS) +
+  scale_y_continuous(labels = scales::label_number(scale = 100, suffix = " pp")) +
+  labs(x = "Survey year", y = "Rep - Dem (percentage points)", color = NULL,
+       title = "Robustness of the adjusted partisan gap") +
+  guides(color = guide_legend(nrow = 2)) +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+```
+
+```{r robust-ordinal}
+# Rescale age and education: svyolr's variance matrix becomes numerically
+# singular when age^2 (values up to ~8,000) sits next to small dummy variables
+des_ord <- update(des,
+                  age10  = (age - 50) / 10,   # decades, centered at 50
+                  educ_c = educ - 13)         # years, centered at 13
+
+f_ord <- happy3 ~ party * year_f + age10 + I(age10^2) + sex + race + educ_c +
+  marital + region + inc_q
+
+m_ord <- svyolr(f_ord, design = des_ord)
+# Party-related coefficients (log-odds of being in a happier category)
+ord_coef <- coef(summary(m_ord))
+ord_coef[grepl("^party", rownames(ord_coef)), ] |>
+  round(3) |>
+  kable(caption = "Ordinal model: party and party x year coefficients")
+
+# Joint test of the interaction
+regTermTest(m_ord, ~ party:year_f)
+```
+# 8. Limitations
+
+The GSS interviews different respondents each year (repeated cross-sections), so any changes observed here cannot be attributed causally to COVID-19. In addition, the change in survey mode beginning in 2021 (adding web questionnaires) and the presidential transitions overlap with the pandemic period and may also contribute to the observed differences. Item nonresponse on age and race was also concentrated in 2021–2024 (for example, 7.8% of respondents were missing age in 2021, compared with less than 0.5% before 2020), so the complete-case sample drops 5–10% of respondents in those years versus under 1% in earlier years. A robustness check that keeps these respondents using missing-value categories addresses this concern.
+
 
 
 
