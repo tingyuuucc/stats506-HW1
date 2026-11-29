@@ -50,3 +50,6 @@ rsconnect/
 
 # test
 *.dta
+*.dta
+*_files/
+*.rmarkdown
