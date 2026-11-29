@@ -3,6 +3,9 @@ title: "Final Project"
 author: "Ting-Yu Chang"
 format: pdf
 editor: visual
+execute:
+  warning: false
+  message: false
 ---
 
 ```{r}
@@ -19,4 +22,127 @@ options(survey.lonely.psu = "adjust")
 
 YEARS <- c(2010, 2012, 2014, 2016, 2018, 2021, 2022, 2024)
 ```
+```{r}
+# load data and select survey years
+gss <- read_dta("gss7224_r3a.dta") |>
+  rename_with(tolower)
+
+gss_sub <- gss |>
+  filter(year %in% YEARS)
+
+table(gss_sub$year)
+```
+
+exclude the 2016–2020 panel sample
+
+The 2016–2020 panel uses a different design and is excluded. The GSS 1972–2024 cumulative file contains only the cross-sectional samples (the panel is released as a separate file), so no panel respondents are in this data. As a check, the yearly sample sizes below should match the cross-sectional sample sizes reported in the GSS codebook.
+
+```{r}
+# sample size by year; compare with the cross-section Ns in the codebook
+
+table(gss_sub$year)
+```
+```{r}
+gss_sub |>
+  mutate(across(c(partyid, happy), ~ as.numeric(zap_labels(.x)))) |>
+  group_by(year) |>
+  summarise(
+    n             = n(),
+    party_missing = sum(is.na(partyid)),
+    other_party   = sum(partyid %in% 7, na.rm = TRUE),
+    happy_missing = sum(!happy %in% 1:3),
+    age_missing   = sum(is.na(age)),
+    weight_missing = sum(is.na(wtssps))
+  ) |>
+  kable(caption = "Reasons for exclusion by year")
+```
+
+```{r}
+# recode variables
+gss_clean <- gss_sub |>
+  # drop other party (partyid = 7), missing happy, and missing main weight
+  filter(partyid %in% 0:6, happy %in% 1:3, !is.na(wtssps)) |>
+  mutate(across(c(happy, partyid, sex, race, marital, region),
+                ~ as.numeric(zap_labels(.x))),
+         across(c(age, educ, realinc, wtssps, wtssnrps, vpsu, vstrat),
+                ~ as.numeric(zap_labels(.x)))) |>
+  mutate(
+    # outcome
+    very_happy = as.integer(happy == 1),
+    happy3 = factor(happy, levels = 3:1,
+                    labels = c("Not too happy", "Pretty happy", "Very happy"), 
+                    ordered = TRUE),
+
+    # main predictor: Dem/leaner (0-2), Ind (3), Rep/leaner (4-6)
+    party = factor(case_when(partyid <= 2 ~ "Dem",
+                             partyid == 3 ~ "Ind",
+                             TRUE         ~ "Rep"),
+                   levels = c("Dem", "Ind", "Rep")),
+    # robustness: stricter definition, leaners (2, 4) set to NA
+    party_strict = factor(case_when(partyid %in% 0:1 ~ "Dem",
+                                    partyid == 3     ~ "Ind",
+                                    partyid %in% 5:6 ~ "Rep"),
+                          levels = c("Dem", "Ind", "Rep")),
+
+    # time
+    year_f = factor(year, levels = YEARS),
+    period = factor(case_when(year <= 2018 ~ "Pre-pandemic (2010-2018)",
+                              year <= 2022 ~ "Pandemic era (2021-2022)",
+                              TRUE         ~ "Later (2024)"),
+                    levels = c("Pre-pandemic (2010-2018)",
+                               "Pandemic era (2021-2022)",
+                               "Later (2024)")),
+
+    # covariates
+    sex     = factor(sex, 1:2, c("Male", "Female")),
+    race    = factor(race, 1:3, c("White", "Black", "Other")),
+    marital = factor(marital, 1:5,
+                     c("Married", "Widowed", "Divorced", "Separated", "Never married")),
+    region  = factor(region, 1:9,
+                     c("New England", "Middle Atlantic", "E. Nor. Central", 
+                       "W. Nor. Central", "South Atlantic", "E. Sou. Central",  "W. Sou. Central", "Mountain", "Pacific"))
+  ) |>
+  # realinc: quartiles computed within each year; missing as its own category
+  group_by(year) |>
+  mutate(inc_q = ntile(realinc, 4)) |>
+  ungroup() |>
+  mutate(
+    inc_q = factor(ifelse(is.na(inc_q), "Missing", paste0("Q", inc_q)), 
+                   levels = c("Q1", "Q2", "Q3", "Q4", "Missing")),
+    # flag respondents with complete data on the other covariates
+    cc = complete.cases(age, sex, race, educ, marital, region)
+  )
+
+# number of missing values in each covariate
+gss_clean |>
+  summarise(across(c(age, sex, race, educ, marital, region), ~ sum(is.na(.x)))) |>
+  kable(caption = "Missing values in covariates")
+
+# analytic sample: year x party
+gss_clean |>
+  filter(cc) |>
+  count(year, party) |>
+  pivot_wider(names_from = party, values_from = n) |>
+  mutate(Total = Dem + Ind + Rep) |>
+  kable(caption = "Analytic sample size by year and party")
+
+# missing age / race by year
+gss_clean |>
+  group_by(year) |>
+  summarise(n         = n(),
+            age_miss  = sum(is.na(age)),
+            race_miss = sum(is.na(race)),
+            kept      = sum(cc),
+            pct_kept  = round(mean(cc), 3)) |>
+  kable(caption = "Covariate missingness and share retained by year")
+  
+saveRDS(gss_clean, "gss_clean.rds")
+```
+
+
+
+
+
+
+
 
