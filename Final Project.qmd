@@ -1,0 +1,22 @@
+---
+title: "Final Project"
+author: "Ting-Yu Chang"
+format: pdf
+editor: visual
+---
+
+```{r}
+library(haven)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(survey)
+library(marginaleffects)
+library(knitr)
+
+# avoid errors when a stratum contains only one PSU
+options(survey.lonely.psu = "adjust")
+
+YEARS <- c(2010, 2012, 2014, 2016, 2018, 2021, 2022, 2024)
+```
+
