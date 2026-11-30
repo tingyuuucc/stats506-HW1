@@ -430,6 +430,43 @@ ggplot(gap_all, aes(year, estimate, color = spec)) +
   theme(legend.position = "bottom")
 ```
 
+```{r robust-period}
+# Period comparisons for each specification, to check whether the main
+# conclusion (change in the gap between periods) depends on the model
+period_tests <- function(model) {
+  g <- get_gaps(model, by = period_map)
+  stopifnot(g$by == c("1. Pre-pandemic (2010-2018)",
+                      "2. Pandemic era (2021-2022)",
+                      "3. Later (2024)"))
+  avg_comparisons(model,
+                  variables = list(party = c("Dem", "Rep")),
+                  by = period_map,
+                  wts = "(weights)",
+                  hypothesis = c("b2 - b1 = 0", "b3 - b1 = 0", "b3 - b2 = 0")) |>
+    as.data.frame() |>
+    mutate(comparison = c("Pandemic era - Pre-pandemic",
+                          "Later - Pre-pandemic",
+                          "Later - Pandemic era")) |>
+    select(comparison, estimate, conf.low, conf.high, p.value)
+}
+
+robust_period <- bind_rows(
+  mutate(period_tests(m_main),   spec = "Main (wtssps)"),
+  mutate(period_tests(m_nr),     spec = "Weight: wtssnrps"),
+  mutate(period_tests(m_cc),     spec = "Income complete cases"),
+  mutate(period_tests(m_strict), spec = "Strict party (no leaners)"),
+  mutate(period_tests(m_miss),   spec = "Missing-category for age/race")
+)
+
+robust_period |>
+  mutate(cell = sprintf("%.1f [%.1f, %.1f] (p = %.3f)",
+                        100 * estimate, 100 * conf.low, 100 * conf.high, p.value)) |>
+  select(spec, comparison, cell) |>
+  pivot_wider(names_from = comparison, values_from = cell) |>
+  kable(caption = "Change in the adjusted Rep - Dem gap between periods, by specification (pp)")
+```
+
+
 ```{r robust-ordinal}
 # (d) Keep all three happiness categories: survey-weighted ordinal logistic regression
 # Rescale age and education: svyolr's variance matrix becomes numerically
