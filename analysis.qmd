@@ -515,6 +515,7 @@ saveRDS(list(
   period_comp  = strip(period_comp),
   period_comp2 = strip(period_comp2),
   gap_all      = strip(gap_all),
+  robust_period = strip(robust_period),
   ord_coef     = ord_coef,
   wald_main    = wald_main[c("Ftest", "df", "ddf", "p")],
   wald_ord     = wald_ord[c("Ftest", "df", "ddf", "p")]
