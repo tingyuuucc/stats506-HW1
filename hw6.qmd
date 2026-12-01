@@ -1,0 +1,71 @@
+---
+title: "HW6"
+author: "TING-YU CHANG"
+format: pdf
+editor: visual
+---
+
+This is the link to my repo on github:https://github.com/tingyuuucc/stats506-HW1
+
+# Problem 1: Rcpp - Sample Skewness
+
+## (a) In the notes, we defined a C_mean function. Using this as a template, write a function called C_skewness() that calculates sample skewness. The mean, second central moment, and third central moment must be computed in C++.
+
+```{r}
+library(Rcpp)
+
+cppFunction("
+double C_skewness(NumericVector v) {
+  int n = v.length();
+  double sum = 0;
+
+  // calculate sample mean
+  for (int i = 0; i < n; ++i) {
+    sum += v[i];
+  }
+  double mean = sum / n;
+
+  double m2 = 0;
+  double m3 = 0;
+
+  // calculate second and third central moments
+  for (int i = 0; i < n; ++i) {
+    double d = v[i] - mean;
+    m2 += d * d;
+    m3 += d * d * d;
+  }
+
+  m2 = m2 / n;
+  m3 = m3 / n;
+
+  return(m3 / pow(m2, 1.5));
+}")
+```
+
+## (b) Write a function called R_skewness() that performs the same calculation using base R.
+
+```{r}
+R_skewness <- function(v) {
+  # sample mean
+  x_bar <- mean(v)
+  
+  # 2nd and 3rd central moments
+  m2 <- mean((v - x_bar)^2)
+  m3 <- mean((v - x_bar)^3)
+  
+  # sample skewness
+  return(m3 / m2^1.5)
+}
+```
+
+```{r}
+v <- c(1, 2, 3, 4, 10)
+
+R_skewness(v)
+C_skewness(v)
+
+all.equal(R_skewness(v), C_skewness(v))
+```
+
+
+
