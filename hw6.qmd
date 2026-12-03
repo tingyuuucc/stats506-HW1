@@ -117,4 +117,136 @@ Based on the median execution times, C_skewness() is approximately 10 times fast
 
 Rcpp improves computational performance substantially in this example. Based on the median execution times, C_skewness() is approximately 9.58, 9.85, and 9.89 times faster than R_skewness() for vectors lengths of 1000, 100000 and 1000000, respectively. The relative performance advantage remains nearly constant as the vector length increases, although the absolute time savings become larger.
 
+# Problem 2 - Expanding on waldCI
+
+## (a) Write a class bootstrapWaldCI that produces a CI using bootstrap, similar to waldCI. It should inherit from waldCI using either the version from the solutions or your version - in either case, include the relevant code in this homework by using source() on a file containing the waldCI code.
+
+```{r}
+source("waldCI.R")
+library(parallel)
+
+# define bootstrapWaldCI class
+setClass(
+  "bootstrapWaldCI",
+  contains = "waldCI",
+  slots = c(
+    FUN  = "function",
+    data = "data.frame",
+    reps = "numeric",
+    compute = "character"
+  )
+)
+
+# validate bootstrapWaldCI objects
+setValidity("bootstrapWaldCI", function(object) {
+
+  if (length(object@reps) != 1 ||
+      !is.finite(object@reps) ||
+      object@reps < 2 ||
+      object@reps != round(object@reps)) {
+    return("reps must be a single whole number of at least 2")
+  }
+
+  if (length(object@compute) != 1 ||
+      !object@compute %in% c("serial", "parallel")) {
+    return("compute must be either 'serial' or 'parallel'")
+  }
+
+  if (nrow(object@data) < 2) {
+    return("data must have at least two rows")
+  }
+
+  TRUE
+})
+
+# bootstrap helpers
+boot_once <- function(i, data, statistic) {
+  n <- nrow(data)
+  index <- sample.int(n, size = n, replace = TRUE)
+  
+  statistic(data[index, , drop = FALSE])
+}
+
+# define the constructor
+#' @param FUN     function taking the data set and returning a scalar
+#' @param data    data frame to resample rows from
+#' @param reps    number of bootstrap replicates
+#' @param level   confidence level (default 0.95)
+#' @param compute "serial" or "parallel"
+makeBootstrapCI <- function(FUN, data, reps = 1000, level = 0.95,
+                            compute = c("serial", "parallel")) {
+  compute <- match.arg(compute)
+  
+  if (compute == "serial") {
+    est <- vapply(seq_len(reps), boot_once, numeric(1),
+                  data = data, statistic = FUN)
+  } else {
+    cl <- makeCluster(max(1, detectCores() - 1))
+    on.exit(stopCluster(cl))
+    clusterSetRNGStream(cl, iseed = sample.int(.Machine$integer.max, 1))
+    est <- unlist(parLapply(cl, seq_len(reps), boot_once,
+                            data = data, statistic = FUN))
+  }
+
+  parent <- makeCI(level = level, mean = FUN(data), sterr = sd(est))
+  new("bootstrapWaldCI", parent,
+      FUN = FUN, data = data, reps = reps, compute = compute)
+}
+
+# rebootstrap
+setGeneric("rebootstrap", function(object) standardGeneric("rebootstrap"))
+
+setMethod("rebootstrap", "bootstrapWaldCI", function(object) {
+  makeBootstrapCI(FUN     = object@FUN,
+                  data    = object@data,
+                  reps    = object@reps,
+                  level   = level(object),
+                  compute = object@compute)
+})
+
+# show
+setMethod("show", "bootstrapWaldCI", function(object) {
+  callNextMethod()
+  cat("Bootstrap:", object@reps, "replicates,", object@compute, "\n")
+  invisible(object)
+})
+```
+## (b) Show your code works by executing the following:
+
+```{r}
+ci1 <- makeBootstrapCI(function(x) mean(x$y),
+                       ggplot2::diamonds,
+                       reps = 1000)
+ci1
+rebootstrap(ci1)
+```
+```{r}
+library(ggplot2)
+
+f <- function(x) mean(x$y)
+
+# serial
+time_serial <- system.time(
+  ci_serial <- makeBootstrapCI(f, diamonds, reps = 1000, compute = "serial")
+)
+
+# parallel
+time_parallel <- system.time(
+  ci_parallel <- makeBootstrapCI(f, diamonds, reps = 1000, compute = "parallel")
+)
+
+ci_serial
+ci_parallel
+
+rbind(serial = time_serial, parallel = time_parallel)[, 1:3]
+
+# speed-up and number of workers
+time_serial["elapsed"] / time_parallel["elapsed"]
+detectCores() - 1
+```
+With 1000 replicates, "parallel" (7 socket workers) took 6.66 seconds, compared with 2.76 seconds for "serial", so parallel processing was about 2.4 times slower.Each bootstrap replicate is very fast (under 3 ms), so the fixed cost of using sockets (starting 7 new R sessions, sending the 53,940-row data set to each worker, and collecting the results) outweighs the time saved by splitting the work. Parallel processing should pay off only when each replicate is expensive or the number of replicates is much larger. Both methods give nearly identical intervals, since the differences come only from random resampling.
+
+ChatGPT helped me figure out a more briefly way to show my result.
+
+
 
