@@ -45,6 +45,9 @@ double C_skewness(NumericVector v) {
 ## (b) Write a function called R_skewness() that performs the same calculation using base R.
 
 ```{r}
+#' Calculate sample skewness using base R
+#' @param v A numeric vector.
+#' @return The sample skewness.
 R_skewness <- function(v) {
   # sample mean
   x_bar <- mean(v)
@@ -111,11 +114,10 @@ kable(results,
                     "Mean (ms)", "Median (ms)"),
       caption = "Benchmark results")
 ```
-Based on the median execution times, C_skewness() is approximately 10 times faster than R_skewness() across all three vector lengths. Both functions exhibit approximately linear scaling as the input size increases. The performance advantage of the C++ implementation may be partly explained by avoiding intermediate vector allocations.
 
 ## (e) Briefly discuss whether Rcpp improves computational performance in this example. Does the advantage change with the vector length?
 
-Rcpp improves computational performance substantially in this example. Based on the median execution times, C_skewness() is approximately 9.58, 9.85, and 9.89 times faster than R_skewness() for vectors lengths of 1000, 100000 and 1000000, respectively. The relative performance advantage remains nearly constant as the vector length increases, although the absolute time savings become larger.
+Rcpp is approximately 9–10 times faster than base R across all three vector lengths. The relative speedup remains nearly constant, while absolute time savings increase with vector length.
 
 # Problem 2 - Expanding on waldCI
 
@@ -258,6 +260,9 @@ ChatGPT helped me figure out a more briefly way to show my result.
 
 ```{r}
 # fit mpg ~ cyl + disp + wt and return the coefficient on disp
+#' Estimate the coefficient of displacement
+#' @param data A data frame containing mpg, cyl, disp, and wt.
+#' @return The estimated coefficient of disp.
 dispCoef <- function(data) {
   fit <- lm(mpg ~ cyl + disp + wt, data = data)
   unname(coef(fit)["disp"])
@@ -362,7 +367,7 @@ ggplot(coef_tab, aes(x = estimate, y = reorder(country, estimate))) +
        title = "Effect of forum posts on course completion, by country") +
   theme_minimal()
 ```
-The forum posts coefficient is positive and similar across all six countries (about 0.17 to 0.19 per standard deviation, or roughly 1.2 times the odds of completion). Lithuania and Nigeria have wider confidence intervals because of their small sample sizes, but all intervals overlap, so there is no evidence that the effect differs by country.
+The forum posts coefficients are positive and similar across all six groups, ranging from approximately 0.17 to 0.19 per standard deviation. Lithuania and Nigeria have wider confidence intervals due to their smaller sample sizes. Although the intervals overlap, a formal test would be needed to determine whether the coefficients differ across groups.
 
 ## (b) Devise an approach that minimizes the running time of your script. Report the running time of your entire script (running models and estimating coefficients; no need for a new plot). Do not use a different package for the models. Show that the results match those from part a).
 
@@ -408,8 +413,7 @@ all.equal(comp$se_a, comp$se_b)
 c(part_a  = sum(time_tab$elapsed),
   part_b  = unname(total_time["elapsed"]))
 ```
-Because the country models are independent, I fit them in parallel with mclapply (2 workers), starting with the largest country so the slowest model (Other) begins first. This reduced the running time from 176.9 to 115.8 seconds. More workers was slower on my laptop because the large models compete for memory and CPU, and the total time cannot drop below that of the largest model. The coefficients and standard errors match those from part (a).
-
+Because the country models are independent, I fit them in parallel using two workers, starting with the largest groups. This substantially reduced the running time while producing the same coefficients and standard errors as part (a). Using more workers may increase competition for memory and CPU resources.
 
 
 
