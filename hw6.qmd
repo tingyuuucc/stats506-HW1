@@ -291,6 +291,9 @@ version, a speed-up of about `r round(t_ser2 / t_par2, 1)` times. As in part (b)
 
 # Problem 3 - Large data
 
+## (a) Fit one model per country. Fit a mixed effects logistic regression model, predicting course completion based upon prior GPA, number of forum posts, number of quiz attempts, and a random effect for device type. Standardize the predictors within each country. Generate some sort of visualization of the estimated coefficients for number of forum posts in each country. Report the running time (from system.time) for each of the 6 models.
+
+
 ```{r}
 load("ps06q3.RData")
 ```
@@ -360,6 +363,53 @@ ggplot(coef_tab, aes(x = estimate, y = reorder(country, estimate))) +
   theme_minimal()
 ```
 The forum posts coefficient is positive and similar across all six countries (about 0.17 to 0.19 per standard deviation, or roughly 1.2 times the odds of completion). Lithuania and Nigeria have wider confidence intervals because of their small sample sizes, but all intervals overlap, so there is no evidence that the effect differs by country.
+
+## (b) Devise an approach that minimizes the running time of your script. Report the running time of your entire script (running models and estimating coefficients; no need for a new plot). Do not use a different package for the models. Show that the results match those from part a).
+
+```{r}
+library(parallel)
+
+total_time <- system.time({
+  # keep only the variables the model needs, then split by country
+  vars <- c("country", "completed_course", "prior_gpa",
+            "forum_posts", "quiz_attempts", "device_type")
+  data_list <- split(df[, vars], df$country)
+
+  # start the largest countries first so the slowest model begins immediately
+  data_list <- data_list[order(-sapply(data_list, nrow))]
+
+  # fit one model per country in parallel (forks)
+  results_par <- mclapply(data_list, function(d) {
+    fit <- fit_country(d)
+    data.frame(country  = as.character(d$country[1]),
+               n        = nrow(d),
+               estimate = unname(fixef(fit)["posts_z"]),
+               se       = unname(sqrt(diag(vcov(fit)))["posts_z"]))
+  },
+  mc.cores = 2,
+  mc.preschedule = FALSE)
+
+  coef_par <- bind_rows(results_par)
+})
+
+total_time
+```
+```{r}
+comp <- coef_tab |>
+  select(country, est_a = estimate, se_a = se) |>
+  inner_join(coef_par |> select(country, est_b = estimate, se_b = se),
+             by = "country")
+comp
+
+all.equal(comp$est_a, comp$est_b)
+all.equal(comp$se_a, comp$se_b)
+```
+```{r}
+c(part_a  = sum(time_tab$elapsed),
+  part_b  = unname(total_time["elapsed"]))
+```
+Because the country models are independent, I fit them in parallel with mclapply (2 workers), starting with the largest country so the slowest model (Other) begins first. This reduced the running time from 176.9 to 115.8 seconds. More workers was slower on my laptop because the large models compete for memory and CPU, and the total time cannot drop below that of the largest model. The coefficients and standard errors match those from part (a).
+
 
 
 
