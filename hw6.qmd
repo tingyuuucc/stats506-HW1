@@ -184,8 +184,9 @@ makeBootstrapCI <- function(FUN, data, reps = 1000, level = 0.95,
     cl <- makeCluster(max(1, detectCores() - 1))
     on.exit(stopCluster(cl))
     clusterSetRNGStream(cl, iseed = sample.int(.Machine$integer.max, 1))
-    est <- unlist(parLapply(cl, seq_len(reps), boot_once,
-                            data = data, statistic = FUN))
+    est <- unlist(mclapply(seq_len(reps), boot_once,
+                           data = data, statistic = FUN,
+                           mc.cores = max(1, detectCores() - 1)))＄
   }
 
   parent <- makeCI(level = level, mean = FUN(data), sterr = sd(est))
@@ -244,9 +245,19 @@ rbind(serial = time_serial, parallel = time_parallel)[, 1:3]
 time_serial["elapsed"] / time_parallel["elapsed"]
 detectCores() - 1
 ```
-With 1000 replicates, "parallel" (7 socket workers) took 6.66 seconds, compared with 2.76 seconds for "serial", so parallel processing was about 2.4 times slower.Each bootstrap replicate is very fast (under 3 ms), so the fixed cost of using sockets (starting 7 new R sessions, sending the 53,940-row data set to each worker, and collecting the results) outweighs the time saved by splitting the work. Parallel processing should pay off only when each replicate is expensive or the number of replicates is much larger. Both methods give nearly identical intervals, since the differences come only from random resampling.
+With 1000 replicates, "parallel" (7 forked workers via mclapply) took 2.11 seconds, compared with 2.72 seconds for the serial version, a speed-up of about 1.3 times. The bootstrap is embarrassingly parallel, since each replicate is independent, so splitting the replicates across workers reduces the elapsed time. However, the gain is far below the 7-fold maximum. Each replicate is very fast (under 3 ms), so the overhead of forking the workers and collecting their results is a large share of the total time. In addition, each replicate copies all 53,940 rows of the data, so the workers compete for memory bandwidth rather than being limited only by CPU. Parallel processing would pay off more when each replicate is computationally heavier. Both methods give nearly identical intervals, since the differences come only from random re-sampling.
 
 ChatGPT helped me figure out a more briefly way to show my result.
+
+## (c) Write a function called dispCoef that takes in data (based upon mtcars; it must take in a generic data for the bootstrap) and fits the model: mpg ~  cyl + disp + wt. It should return the coefficient associated with disp.
+
+```{r}
+# fit mpg ~ cyl + disp + wt and return the coefficient on disp
+dispCoef <- function(data) {
+  fit <- lm(mpg ~ cyl + disp + wt, data = data)
+  unname(coef(fit)["disp"])
+}
+```
 
 
 
