@@ -58,14 +58,63 @@ R_skewness <- function(v) {
 }
 ```
 
+## (c) Generate a numerical vector of length 1,000 using set.seed(506) and rnorm(). Compare the outputs from C_skewness() and R_skewness() using all.equal().
+
 ```{r}
-v <- c(1, 2, 3, 4, 10)
+set.seed(506)
+v <- rnorm(1000)
 
-R_skewness(v)
 C_skewness(v)
+R_skewness(v)
 
-all.equal(R_skewness(v), C_skewness(v))
+all.equal(C_skewness(v), R_skewness(v))
 ```
 
+Both functions produce numerically equivalent results, as confirmed by all.equal() returning TRUE.
+
+## (d) Generate numerical vectors of lengths 103, 105, and 106. Use an appropriate benchmarking method to compare the computational performance of your two functions. Report the results in a table.
+
+```{r}
+library(microbenchmark)
+library(knitr)
+
+set.seed(506)
+# vectors of different lengths
+size <- c(10^3, 10^5, 10^6)
+
+# benchmark functions
+results <- lapply(size, function(n){
+  v <- rnorm(n)
+  
+  bm <- microbenchmark(
+    C_skewness(v),
+    R_skewness(v),
+    times = 100
+  )
+  output <- summary(bm, unit = "ms")
+  
+  data.frame(
+    n = n,
+    Function = output$expr,
+    Mean    = output$mean,
+    Median  = output$median
+  )
+})
+
+# display results
+results <- do.call(rbind, results)
+
+kable(results,
+      digits = 4,
+      format.args = list(scientific = FALSE, big.mark = ","),
+      col.names = c("Vector Length", "Function",
+                    "Mean (ms)", "Median (ms)"),
+      caption = "Benchmark results")
+```
+Based on the median execution times, C_skewness() is approximately 10 times faster than R_skewness() across all three vector lengths. Both functions exhibit approximately linear scaling as the input size increases. The performance advantage of the C++ implementation may be partly explained by avoiding intermediate vector allocations.
+
+## (e) Briefly discuss whether Rcpp improves computational performance in this example. Does the advantage change with the vector length?
+
+Rcpp improves computational performance substantially in this example. Based on the median execution times, C_skewness() is approximately 9.58, 9.85, and 9.89 times faster than R_skewness() for vectors lengths of 1000, 100000 and 1000000, respectively. The relative performance advantage remains nearly constant as the vector length increases, although the absolute time savings become larger.
 
 
