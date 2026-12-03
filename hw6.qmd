@@ -289,5 +289,79 @@ With 1,000 replicates, the parallel version took `r round(t_par2, 3)`
 seconds, compared with `r round(t_ser2, 3)` seconds for the serial
 version, a speed-up of about `r round(t_ser2 / t_par2, 1)` times. As in part (b), parallel processing helps because the bootstrap replicates are independent. However, the whole bootstrap takes well under a second, and each replicate (fitting a linear model to 32 rows) takes less than a millisecond, so the fixed cost of forking the workers and collecting their results is a large share of the total time. This keeps the speed-up far below the `r n_workers`-fold maximum. Unlike part (b), the data set is tiny, so copying data is not a bottleneck here; the limit is simply that there is very little work to divide among the workers.
 
+# Problem 3 - Large data
+
+```{r}
+load("ps06q3.RData")
+```
+
+```{r}
+#| cache: true
+library(lme4)
+library(dplyr)
+
+countries <- levels(df$country)
+
+fit_country <- function(d) {
+  # standardize predictors within the country
+  d <- d |>
+    mutate(gpa_z   = as.numeric(scale(prior_gpa)),
+           posts_z = as.numeric(scale(forum_posts)),
+           quiz_z  = as.numeric(scale(quiz_attempts)))
+
+  glmer(completed_course ~ gpa_z + posts_z + quiz_z + (1 | device_type),
+        data = d, family = binomial)
+}
+
+results <- list()
+times   <- list()
+
+for (ctry in countries) {
+  d_ctry <- df[df$country == ctry, ]
+  times[[ctry]] <- system.time(
+    fit <- fit_country(d_ctry)
+  )
+  # keep only what we need, not the whole model (it stores the data)
+  results[[ctry]] <- data.frame(
+    country  = ctry,
+    n        = nrow(d_ctry),
+    estimate = fixef(fit)["posts_z"],
+    se       = sqrt(diag(vcov(fit)))["posts_z"]
+  )
+  rm(fit, d_ctry)
+}
+
+coef_tab <- bind_rows(results)
+
+# running time for each of the 6 models
+time_tab <- data.frame(
+  country = countries,
+  n       = coef_tab$n,
+  elapsed = unname(sapply(times, function(t) t["elapsed"]))
+)
+rownames(time_tab) <- NULL
+time_tab
+```
+```{r}
+#| fig-width: 8
+#| fig-height: 4
+library(ggplot2)
+
+coef_tab <- coef_tab |>
+  mutate(lower = estimate - 1.96 * se,
+         upper = estimate + 1.96 * se)
+
+ggplot(coef_tab, aes(x = estimate, y = reorder(country, estimate))) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "grey50") +
+  geom_pointrange(aes(xmin = lower, xmax = upper)) +
+  labs(x = "Coefficient for forum posts (log-odds per 1 SD)",
+       y = NULL,
+       title = "Effect of forum posts on course completion, by country") +
+  theme_minimal()
+```
+The forum posts coefficient is positive and similar across all six countries (about 0.17 to 0.19 per standard deviation, or roughly 1.2 times the odds of completion). Lithuania and Nigeria have wider confidence intervals because of their small sample sizes, but all intervals overlap, so there is no evidence that the effect differs by country.
+
+
+
 
 
