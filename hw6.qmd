@@ -186,7 +186,7 @@ makeBootstrapCI <- function(FUN, data, reps = 1000, level = 0.95,
     clusterSetRNGStream(cl, iseed = sample.int(.Machine$integer.max, 1))
     est <- unlist(mclapply(seq_len(reps), boot_once,
                            data = data, statistic = FUN,
-                           mc.cores = max(1, detectCores() - 1)))＄
+                           mc.cores = max(1, detectCores() - 1)))
   }
 
   parent <- makeCI(level = level, mean = FUN(data), sterr = sd(est))
@@ -213,6 +213,10 @@ setMethod("show", "bootstrapWaldCI", function(object) {
 })
 ```
 ## (b) Show your code works by executing the following:
+
+```{r}
+set.seed(506)
+```
 
 ```{r}
 ci1 <- makeBootstrapCI(function(x) mean(x$y),
@@ -245,7 +249,7 @@ rbind(serial = time_serial, parallel = time_parallel)[, 1:3]
 time_serial["elapsed"] / time_parallel["elapsed"]
 detectCores() - 1
 ```
-With 1000 replicates, "parallel" (7 forked workers via mclapply) took 2.11 seconds, compared with 2.72 seconds for the serial version, a speed-up of about 1.3 times. The bootstrap is embarrassingly parallel, since each replicate is independent, so splitting the replicates across workers reduces the elapsed time. However, the gain is far below the 7-fold maximum. Each replicate is very fast (under 3 ms), so the overhead of forking the workers and collecting their results is a large share of the total time. In addition, each replicate copies all 53,940 rows of the data, so the workers compete for memory bandwidth rather than being limited only by CPU. Parallel processing would pay off more when each replicate is computationally heavier. Both methods give nearly identical intervals, since the differences come only from random re-sampling.
+With 1,000 replicates, the parallel version (`r n_workers` forked workers via `mclapply`) took `r round(t_par, 2)` seconds, compared with `r round(t_ser, 2)` seconds for the serial version, a speed-up of about `r round(t_ser / t_par, 1)` times. The bootstrap is embarrassingly parallel, since each replicate is independent, so splitting the replicates across workers reduces the elapsed time. However, the gain is far below the `r n_workers`-fold maximum. Each replicate is very fast (under 3 ms), so the overhead of forking the workers and collecting their results is a large share of the total time. In addition, each replicate copies all 53,940 rows of the data, so the workers compete for memory bandwidth rather than being limited only by CPU. Parallel processing would pay off more when each replicate is computationally heavier. Both methods give nearly identical intervals, since the differences come only from random re-sampling.
 
 ChatGPT helped me figure out a more briefly way to show my result.
 
@@ -258,6 +262,26 @@ dispCoef <- function(data) {
   unname(coef(fit)["disp"])
 }
 ```
+
+```{r}
+ci2 <- makeBootstrapCI(dispCoef,
+                       mtcars,
+                       reps = 1000)
+ci2
+rebootstrap(ci2)
+```
+```{r}
+time_serial2 <- system.time(
+  makeBootstrapCI(dispCoef, mtcars, reps = 1000, compute = "serial")
+)
+time_parallel2 <- system.time(
+  makeBootstrapCI(dispCoef, mtcars, reps = 1000, compute = "parallel")
+)
+
+rbind(serial = time_serial2, parallel = time_parallel2)[, 1:3]
+time_serial2["elapsed"] / time_parallel2["elapsed"]
+```
+
 
 
 
