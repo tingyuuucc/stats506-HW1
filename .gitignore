@@ -54,3 +54,4 @@ rsconnect/
 *_files/
 *.rmarkdown
 .RDataTmp*
+ps06q3.RData
