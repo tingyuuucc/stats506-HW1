@@ -3,6 +3,9 @@ title: "HW6"
 author: "TING-YU CHANG"
 format: pdf
 editor: visual
+execute:
+  warning: false
+  message: false
 ---
 
 This is the link to my repo on github:https://github.com/tingyuuucc/stats506-HW1
@@ -254,7 +257,7 @@ n_workers <- max(1, detectCores() - 1)
 ```
 With 1,000 replicates, the parallel version (`r n_workers` forked workers via `mclapply`) took `r round(t_par, 2)` seconds, compared with `r round(t_ser, 2)` seconds for the serial version, a speed-up of about `r round(t_ser / t_par, 1)` times. The bootstrap is embarrassingly parallel, since each replicate is independent, so splitting the replicates across workers reduces the elapsed time. However, the gain is far below the `r n_workers`-fold maximum. Each replicate is very fast (under 3 ms), so the overhead of forking the workers and collecting their results is a large share of the total time. In addition, each replicate copies all 53,940 rows of the data, so the workers compete for memory bandwidth rather than being limited only by CPU. Parallel processing would pay off more when each replicate is computationally heavier. Both methods give nearly identical intervals, since the differences come only from random re-sampling.
 
-ChatGPT helped me figure out a more briefly way to show my result.
+Claude helped me figure out a more briefly way to show my result.
 
 ## (c) Write a function called dispCoef that takes in data (based upon mtcars; it must take in a generic data for the bootstrap) and fits the model: mpg ~  cyl + disp + wt. It should return the coefficient associated with disp.
 
@@ -301,13 +304,11 @@ version, a speed-up of about `r round(t_ser2 / t_par2, 1)` times. As in part (b)
 
 ```{r}
 load("ps06q3.RData")
+library(lme4)
+library(dplyr)
 ```
 
 ```{r}
-#| cache: true
-library(lme4)
-library(dplyr)
-
 countries <- levels(df$country)
 
 fit_country <- function(d) {
@@ -413,7 +414,7 @@ all.equal(comp$se_a, comp$se_b)
 c(part_a  = sum(time_tab$elapsed),
   part_b  = unname(total_time["elapsed"]))
 ```
-Because the country models are independent, I fit them in parallel using two workers, starting with the largest groups. This substantially reduced the running time while producing the same coefficients and standard errors as part (a). Using more workers may increase competition for memory and CPU resources.
+Because the country models are independent, I fit them in parallel using two workers, starting with the largest groups. This reduced the total running time from `r round(sum(time_tab$elapsed), 1)` seconds in part (a) to `r round(unname(total_time["elapsed"]), 1)` seconds, while producing identical coefficients and standard errors. Using more workers was slower on my laptop because several large models running at once compete for memory and CPU resources.
 
 
 
