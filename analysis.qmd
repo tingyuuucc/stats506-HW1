@@ -145,9 +145,6 @@ gss_clean |>
             pct_kept  = round(mean(cc), 3)) |>
   kable(caption = "Covariate missingness and share retained by year")
 
-message("Render working directory: ", getwd())
-message("Writable: ", file.access(getwd(), mode = 2) == 0)
-message("Files here: ", paste(head(list.files(), 10), collapse = ", "))
 saveRDS(gss_clean, "gss_clean.rds")
 ```
 
@@ -343,6 +340,12 @@ period_comp2 |>
   mutate(across(estimate:conf.high, ~ round(.x, 3)),
          p.value = format.pval(p.value, digits = 3, eps = 0.001)) |>
   kable(caption = "Change in the gap, pre-pandemic period excluding 2012")
+
+gap_period2 |>
+  select(period = by, estimate, conf.low, conf.high, p.value) |>
+  mutate(across(estimate:conf.high, ~ round(.x, 3)),
+         p.value = format.pval(p.value, digits = 3, eps = 0.001)) |>
+  kable(caption = "Adjusted Rep - Dem gap, pre-pandemic excluding 2012")
 ```
 ## 6.5 Heterogeneity of the Rep - Dem gap (Dem and Rep respondents only)
 ```{r}
@@ -545,8 +548,10 @@ saveRDS(list(
   pred_main    = strip(pred_main),
   gap_main     = strip(gap_main),
   gap_period   = strip(gap_period),
+  gap_period2  = strip(gap_period2),
   period_comp  = strip(period_comp),
   period_comp2 = strip(period_comp2),
+  het_tests    = strip(het_tests),
   gap_all      = strip(gap_all),
   robust_period = strip(robust_period),
   ord_coef     = ord_coef,
