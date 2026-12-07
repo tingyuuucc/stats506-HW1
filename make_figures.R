@@ -1,4 +1,4 @@
-# Make the figures for report.tex from results.rds (created by analysis.qmd).
+# Make the figures for report_final.tex from results.rds (created by analysis.qmd).
 # Run from the project folder: source("make_figures.R")
 
 library(dplyr)
