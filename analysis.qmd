@@ -145,6 +145,9 @@ gss_clean |>
             pct_kept  = round(mean(cc), 3)) |>
   kable(caption = "Covariate missingness and share retained by year")
 
+message("Render working directory: ", getwd())
+message("Writable: ", file.access(getwd(), mode = 2) == 0)
+message("Files here: ", paste(head(list.files(), 10), collapse = ", "))
 saveRDS(gss_clean, "gss_clean.rds")
 ```
 
