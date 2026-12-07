@@ -530,7 +530,7 @@ wald_ord
 
 # 8. Save results for the report
 
-`report.qmd` reads this file, so the report does not need to re-run the models.
+`make_figures.R` reads this file to generate the figures for the final report without re-running the models.
 
 ```{r save-results}
 # marginaleffects results keep the fitted model and data as hidden attributes,
