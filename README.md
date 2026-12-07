@@ -49,6 +49,18 @@ The GSS data file is not included in this repository because of its size.
    `Rscript make_figures.R` in a terminal) to create the report figures.
 4. Compile `report_final.tex` with pdflatex (the figures from step 3 must be in the same folder) to produce the report PDF.
 
+### Reproducibility verification
+
+The analysis and report-generation workflow was verified on December 7, 2026, using a fresh clone of this repository.
+
+- Successfully loaded the original GSS data and rendered `analysis.qmd`.
+- Regenerated all statistical models, robustness checks, and `results.rds`.
+- Regenerated all four figures using `make_figures.R`.
+- Successfully compiled the final LaTeX report.
+- Compared the regenerated results with the committed version using R's `all.equal()`.
+
+The comparison returned `TRUE`, confirming that the saved statistical results were reproduced within numerical tolerance.
+
 ### Notes
 
 - Survey weight: `wtssps` (main analysis); `wtssnrps` is used as a robustness
@@ -56,3 +68,4 @@ The GSS data file is not included in this repository because of its size.
 - The 2016–2020 panel is not in the cumulative cross-sectional file, so no
   panel respondents are included.
 - Use of AI tools is described at the end of the report.
+
