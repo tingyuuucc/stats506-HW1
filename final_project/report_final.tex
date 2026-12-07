@@ -23,7 +23,7 @@
 \section*{Introduction}
 
 Republicans have consistently reported being happier than Democrats in the
-General Social Survey since 1972 (Pew Research Center, 2008), and conservatives report
+General Social Survey from 1972 to 2008 (Pew Research Center, 2008), and conservatives report
 higher well-being than liberals (Napier and Jost, 2008). The COVID-19 pandemic is a natural time to ask whether this gap changed. Democrats reported more mental distress than Republicans in each of three 2020
 survey waves (Bock and Schnabel, 2022). At the same time,
 Peltzman (2026) documents a sharp, lasting drop in happiness after 2020 that
@@ -58,17 +58,17 @@ family income grouped into within-year quartiles plus a ``missing'' category.
 Of 22,656 respondents in the eight years, 20,889 remain after excluding
 other-party identifiers and respondents missing party, happiness, or
 covariates. Among respondents with valid party and happiness responses, 5--10\% in
-2021--2024 were missing at least one covariate (mostly age or race),
+2021--2024 were missing at least one non-income covariate (mostly age or race),
 versus under 1\% earlier.
 
 I fit a survey-weighted logistic regression with a party $\times$ year
 interaction using the \texttt{survey} package, with the post-stratification weight
 \texttt{wtssps}, which the GSS recommends for most analyses (NORC, n.d.), and
-the design's strata and primary sampling units (strata codes are unique within year, so each year is treated as an independent stratified sample). Using the \texttt{marginaleffects} package, I compute
+the design's strata and primary sampling units (strata codes do not repeat across years, so each year's strata are treated as distinct). Using the \texttt{marginaleffects} package, I compute
 adjusted probabilities of being very happy by setting every respondent's party
 to each value in turn and averaging the predictions with survey weights within
 each year; the adjusted Republican $-$ Democrat gap is the difference between these
-probabilities. Period-level gaps average over respondents in each period, so years with more respondents weigh more. To check whether the gap varies across years, I also use a joint Wald test of the party $\times$ year interaction in a model restricted to Democrats and Republicans. Robustness checks
+probabilities. Period-level gaps are survey-weighted averages over respondents in each period. To check whether the gap varies across years, I also use a joint Wald test of the party $\times$ year interaction in a model restricted to Democrats and Republicans. Robustness checks
 use an alternative weight (\texttt{wtssnrps}), complete cases for income, a
 stricter party definition that excludes leaners, missing categories for age
 and race, and an ordinal logistic model of all three happiness categories.
@@ -80,7 +80,7 @@ very happy varied across years ($F = 2.32$ on 14 and 3,616 df, $p = 0.004$).
 Figure~\ref{fig:gap}
 shows the gap by year. Before the pandemic the gap was small and not
 statistically significant (0.1 to 4.6 points), except in 2012, when it reached
-16.6 points (95\% CI 11.3 to 21.9). The spike appears in the unadjusted data (Appendix Figure~A1) and in every specification (Figure~A3), so it is not an artifact of adjustment; I could not identify its source. Among Democrats and Republicans, the gap varied across the five pre-pandemic years ($F = 6.40$, $p < 0.001$) but not detectably once 2012 is excluded ($F = 0.43$, $p = 0.73$; post hoc). In 2021, the gap was
+16.6 points (95\% CI 11.3 to 21.9). The spike appears in the unadjusted data (Appendix Figure~A1) and in every specification (Figure~A3), so it is not an artifact of adjustment; I could not identify its source. Among Democrats and Republicans, the log-odds gap varied across the five pre-pandemic years ($F = 6.40$, $p < 0.001$) but not detectably once 2012 is excluded ($F = 0.43$, $p = 0.73$; post hoc). In 2021, the gap was
 8.1 points (95\% CI 4.6 to 11.6), and it remained significant in 2022 (6.5
 points), before falling to 4.5 points (95\% CI $-0.3$ to 9.3) in 2024.
 The unadjusted gaps are larger in most years (Appendix Figures A1--A2), which may partly reflect marital status and income differences (Peltzman, 2023).
