@@ -27,7 +27,7 @@ YEARS <- c(2010, 2012, 2014, 2016, 2018, 2021, 2022, 2024)
 # 1. Load data and select survey years
 
 ```{r load}
-gss <- read_dta("gss7224_r3a.dta") |>
+gss <- read_dta("data/gss7224_r3a.dta") |>
   rename_with(tolower)
 
 gss_sub <- gss |>
@@ -145,7 +145,7 @@ gss_clean |>
             pct_kept  = round(mean(cc), 3)) |>
   kable(caption = "Covariate missingness and share retained by year")
 
-saveRDS(gss_clean, "gss_clean.rds")
+saveRDS(gss_clean, "data/gss_clean.rds")
 ```
 
 # 4. Survey design
@@ -347,7 +347,9 @@ gap_period2 |>
          p.value = format.pval(p.value, digits = 3, eps = 0.001)) |>
   kable(caption = "Adjusted Rep - Dem gap, pre-pandemic excluding 2012")
 ```
+
 ## 6.5 Heterogeneity of the Rep - Dem gap (Dem and Rep respondents only)
+
 ```{r}
 # Dropping Independents means the test is about the Rep - Dem gap alone.
 # Covariate effects are re-estimated without Independents, so this is a
@@ -502,7 +504,6 @@ robust_period |>
   kable(caption = "Change in the adjusted Rep - Dem gap between periods, by specification (pp)")
 ```
 
-
 ```{r robust-ordinal}
 # (d) Keep all three happiness categories: survey-weighted ordinal logistic regression
 # Rescale age and education: svyolr's variance matrix becomes numerically
@@ -566,8 +567,3 @@ file.size("results.rds") / 1024
 # 9. Limitations
 
 The GSS interviews different respondents each year (repeated cross-sections), so any changes observed here cannot be attributed causally to COVID-19. In addition, the change in survey mode beginning in 2021 (adding web questionnaires) and the presidential transitions overlap with the pandemic period and may also contribute to the observed differences. Item nonresponse on age and race was also concentrated in 2021–2024 (for example, 7.8% of respondents were missing age in 2021, compared with less than 0.5% before 2020), so the complete-case sample drops 5–10% of respondents in those years versus under 1% in earlier years. A robustness check that keeps these respondents using missing-value categories addresses this concern.
-
-
-
-
-

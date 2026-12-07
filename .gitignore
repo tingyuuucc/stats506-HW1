@@ -56,3 +56,5 @@ rsconnect/
 .RDataTmp*
 ps06q3.RData
 gss_clean.rds
+
+final_project/data/

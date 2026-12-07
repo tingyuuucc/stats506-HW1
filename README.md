@@ -1,8 +1,8 @@
 # STATS 506 (Fall 2026)
 
-This repository contains my coursework for STATS 506. The final project files
-are described below; the remaining files (`HW1`–`HW6` and their data) belong to
-earlier homework assignments.
+This repository contains my coursework for STATS 506. The final project is in
+the [`final_project/`](final_project/) folder, described below; the remaining
+files (`HW1`–`HW6` and their data) belong to earlier homework assignments.
 
 ## Final project: Did the partisan happiness gap change around the COVID-19 pandemic?
 
@@ -13,16 +13,18 @@ pandemic-era (2021–2022), and later (2024) periods. The analysis uses
 survey-weighted logistic regression (`survey`) and average marginal effects
 (`marginaleffects`).
 
-### Files
+### Files (all in `final_project/`)
 
 | File | Description |
 |---|---|
 | `DATASCI_506_Final_Project.pdf` | Final report (PDF) |
 | `report_final.tex` | LaTeX source of the final report (compile with pdflatex; the four `fig*.pdf` files must be in the same folder) |
-| `analysis.qmd` | Full analysis: data cleaning, survey design, main model, marginal effects, period comparisons, and robustness checks. Saves `gss_clean.rds` (not tracked in this repository) and `results.rds`. |
+| `analysis.qmd` | Full analysis: data cleaning, survey design, main model, marginal effects, period comparisons, and robustness checks. Saves `data/gss_clean.rds` (not tracked in this repository) and `results.rds`. |
 | `analysis.pdf` | Rendered output of `analysis.qmd` |
 | `results.rds` | Model results used to make the report figures (created by `analysis.qmd`) |
 | `make_figures.R` | Creates the four report figures (`fig1_gap.pdf`, `figA1_unadjusted.pdf`, `figA2_predicted.pdf`, `figA3_robustness.pdf`) from `results.rds` |
+| `proposal/` | Project proposal (`.qmd` and PDF) |
+| `data/` | Local data folder (not tracked; see below) |
 
 ### Data
 
@@ -30,8 +32,8 @@ The GSS data file is not included in this repository because of its size.
 
 1. Download the **GSS 1972–2024 Cross-Sectional Cumulative Data (Release 3a)** in Stata format from the "Get the Data" section of
    <https://gss.norc.org>.
-2. Unzip it and place `gss7224_r3a.dta` in the project folder (the same folder
-   as `analysis.qmd`).
+2. Unzip it and place `gss7224_r3a.dta` in `final_project/data/`
+   (create the `data/` folder if it does not exist).
 
 ### How to reproduce
 
@@ -40,10 +42,11 @@ The GSS data file is not included in this repository because of its size.
    install.packages(c("haven", "dplyr", "tidyr", "ggplot2", "survey",
                       "marginaleffects", "knitr", "forcats", "scales"))
    ```
-2. Render `analysis.qmd` (e.g., the **Render** button in RStudio). This runs
-   all models and writes `gss_clean.rds` (not tracked in this repository) and `results.rds`. Fitting all
-   models takes a few minutes.
-3. Run `source("make_figures.R")` in R to create the report figures.
+2. Render `final_project/analysis.qmd` (e.g., the **Render** button in
+   RStudio). This runs all models and writes `data/gss_clean.rds` (not tracked
+   in this repository) and `results.rds`. Fitting all models takes a few minutes.
+3. From the `final_project/` folder, run `source("make_figures.R")` in R (or
+   `Rscript make_figures.R` in a terminal) to create the report figures.
 4. Compile `report_final.tex` with pdflatex (the figures from step 3 must be in the same folder) to produce the report PDF.
 
 ### Notes
