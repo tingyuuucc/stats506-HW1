@@ -1,0 +1,334 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{parskip}
+\urlstyle{same}
+
+\title{\bfseries Did the Partisan Happiness Gap Change Around the COVID-19 Pandemic?\\[6pt]
+\large Evidence from the General Social Survey, 2010--2024\vspace{-0.8em}}
+\author{Ting-Yu Chang\\
+\small Department of Statistics, University of Michigan}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{Introduction}
+
+Republicans reported being happier than Democrats in every General Social
+Survey from 1972 to 2008 (Pew Research Center, 2008), and conservatives report
+higher well-being than liberals (Napier and Jost, 2008). The COVID-19 pandemic is a natural time to ask whether this gap changed. Democrats reported more mental distress than Republicans throughout 2020
+(Bock and Schnabel, 2022). At the same time,
+Peltzman (2026) documents a sharp, lasting drop in happiness after 2020 that
+was largest among groups that were happiest before, including the political
+right.
+
+I use the General Social Survey (GSS), a nationally representative, repeated
+cross-sectional survey of U.S.\ adults conducted by NORC at the University of
+Chicago. I analyze the cumulative cross-sectional file for eight survey years:
+five pre-pandemic years (2010, 2012, 2014, 2016, 2018), two pandemic-era years
+(2021, 2022), and 2024. The GSS uses a stratified, clustered sample with
+post-stratification weights, and it shifted toward self-administered web
+questionnaires beginning in 2021.
+
+\section*{Research question}
+
+After controlling for demographic covariates, how did the gap in self-reported
+happiness between Republicans and Democrats change across the pre-pandemic
+(2010--2018), pandemic-era (2021--2022), and later (2024) periods? Using
+several pre-pandemic years makes it possible to judge whether any pandemic-era
+change is larger than the normal year-to-year variation.
+
+\section*{Data and methods}
+
+The outcome is whether a respondent reported being ``very happy'' (versus
+``pretty happy'' or ``not too happy''). Party identification is grouped into
+Democrats (strong, weak, and leaning Democrats), Independents, and Republicans
+(strong, weak, and leaning Republicans); respondents identifying with another
+party are excluded. Covariates are age (with a quadratic term), sex, race,
+years of education, marital status, Census region, and inflation-adjusted
+family income grouped into within-year quartiles plus a ``missing'' category.
+Of 22,656 respondents in the eight years, 20,889 remain after excluding
+other-party identifiers and respondents missing party, happiness, or
+covariates. Among respondents with valid party and happiness responses, 5--10\% in
+2021--2024 were missing at least one covariate (mostly age or race),
+versus under 1\% earlier.
+
+I fit a survey-weighted logistic regression with a party $\times$ year
+interaction using the \texttt{survey} package, with the post-stratification weight
+\texttt{wtssps}, which the GSS recommends for most analyses (NORC, n.d.), and
+the design's strata and primary sampling units (strata codes are unique within year, so each year is treated as an independent stratified sample). Using the \texttt{marginaleffects} package, I compute
+adjusted probabilities of being very happy by setting every respondent's party
+to each value in turn and averaging the predictions with survey weights within
+each year; the adjusted Republican $-$ Democrat gap is the difference between these
+probabilities. Period-level gaps average over respondents in each period, so years with more respondents weigh more. To check whether the gap varies across years, I also use a joint Wald test of the party $\times$ year interaction in a model restricted to Democrats and Republicans. Robustness checks
+use an alternative weight (\texttt{wtssnrps}), complete cases for income, a
+stricter party definition that excludes leaners, missing categories for age
+and race, and an ordinal logistic model of all three happiness categories.
+
+\section*{Results}
+
+A joint Wald test indicates that party differences in the log-odds of being
+very happy varied across years ($F = 2.32$ on 14 and 3,616 df, $p = 0.004$).
+Figure~\ref{fig:gap}
+shows the gap by year. Before the pandemic the gap was small and not
+statistically significant (0.1 to 4.6 points), except in 2012, when it reached
+16.6 points (95\% CI 11.3 to 21.9). The spike appears in the unadjusted data (Appendix Figure~A1) and in every specification (Figure~A3), so it is not an artifact of adjustment; I could not identify its source. Among Democrats and Republicans, the gap varied across the five pre-pandemic years ($F = 6.40$, $p < 0.001$) but not detectably once 2012 is excluded ($F = 0.43$, $p = 0.73$; post hoc). In 2021, the gap was
+8.1 points (95\% CI 4.6 to 11.6), and it remained significant in 2022 (6.5
+points), before falling to 4.5 points (95\% CI $-0.3$ to 9.3) in 2024.
+The unadjusted gaps are larger in most years (Appendix Figures A1--A2), which may partly reflect marital status and income differences (Peltzman, 2023).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{fig1_gap.pdf}
+  \caption{Adjusted Republican $-$ Democrat difference in the probability of
+  reporting being very happy, with 95\% confidence intervals. The dashed line
+  marks 2020 (no data used).}
+  \label{fig:gap}
+\end{figure}
+
+Table~\ref{tab:period} aggregates the years into periods. The adjusted gap was
+5.1 points before the pandemic, 7.3 points in 2021--2022, and 4.5 points in
+2024. The pandemic-era gap is larger, but the difference from the pre-pandemic
+period (2.3 points, $p = 0.275$) is not statistically significant. Because the
+2012 gap is much larger than in any other pre-pandemic year, I repeat the
+comparison with 2012 set aside. This is a post hoc sensitivity check, not a primary comparison, and its
+$p$-value is not adjusted for multiple comparisons. Excluding 2012, the pandemic-era gap exceeds the pre-pandemic gap by 4.6 points (95\% CI 0.4 to 8.8, $p = 0.032$). 
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Adjusted Republican $-$ Democrat gap in the probability of being
+  very happy, by period, and changes between periods (percentage points).}
+  \label{tab:period}
+  \begin{tabular}{lcc}
+    \toprule
+     & Estimate [95\% CI] & $p$-value \\
+    \midrule
+    \multicolumn{3}{l}{\textit{Gap}} \\
+    \quad Pre-pandemic (2010--2018)  & 5.1 [2.6, 7.5]       & $<0.001$ \\
+    \quad Pandemic era (2021--2022)  & 7.3 [4.0, 10.7]      & $<0.001$ \\
+    \quad Later (2024)               & 4.5 [$-0.3$, 9.3]    & 0.065 \\
+    \quad Pre-pandemic, excl.\ 2012    & 2.7 [0.0, 5.4]       & 0.049 \\
+    \midrule
+    \multicolumn{3}{l}{\textit{Change in gap}} \\
+    \quad Pandemic era $-$ Pre-pandemic               & 2.3 [$-1.8$, 6.3]  & 0.275 \\
+    \quad Later $-$ Pre-pandemic                      & $-0.6$ [$-5.8$, 4.7] & 0.837 \\
+    \quad Later $-$ Pandemic era                      & $-2.8$ [$-8.6$, 2.9] & 0.335 \\
+    \quad Pandemic era $-$ Pre-pandemic (excl.\ 2012) & 4.6 [0.4, 8.8]     & 0.032 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The overall pattern is similar across alternative specifications (Appendix
+Figure~A3), although statistical significance varies in some years: the 2021
+gap is significant in every specification, while the 2022 gap loses
+significance with complete income data or without party leaners. None of the three period comparisons is statistically significant under any
+specification ($p \geq 0.27$; Appendix Table~A3). An ordinal model of all three happiness categories gives a similar pattern of
+party--year interactions, with a jointly significant party $\times$ year
+interaction ($F = 2.32$, $p = 0.003$; Appendix Table~A4).
+
+\section*{Conclusion}
+
+After adjusting for demographics, Republicans were generally more likely than
+Democrats to report being very happy: by about 5 percentage points in the
+pre-pandemic period, or 2.7 points if the unusually large 2012 gap is excluded. The gap was larger in 2021--2022, driven mainly by 2021,
+but the change from the pre-pandemic period is significant only in the post
+hoc comparison that excludes 2012. By 2024, the gap was not significantly
+different from either its pre-pandemic level or its 2021--2022 level ($-2.8$
+points, $p = 0.335$). The evidence for a pandemic-era widening is therefore
+suggestive rather than conclusive: the primary comparison is not significant in any of the five specifications. The larger estimated gap in 2021 is consistent with the greater distress
+among Democrats reported by Bock and Schnabel (2022). Peltzman (2026), pooling 2021--2024 and using a net happiness score, instead finds
+that the Republican advantage shrank after 2020, a difference that may reflect
+pooling, covariate adjustment, and the different outcome measure.
+
+These results do not identify causal effects of COVID-19. The GSS interviews
+different people each year, and the pandemic period overlaps with presidential
+transitions and a shift to web-based data collection with higher nonresponse,
+which NORC cautions may affect trends (NORC, 2024; Schnabel et al., 2024).
+Self-reported happiness may also reflect a more self-enhancing response style
+among conservatives (Wojcik et al., 2015).
+
+\textbf{Code:} All analysis code is available at
+\url{https://github.com/tingyuuucc/stats506-HW1}.
+
+%-------------------------------------------------------------------
+\newpage
+\section*{Appendix}
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption*{\textbf{Table A1.} Analytic sample size by year and party.}
+  \begin{tabular}{lrrrr}
+    \toprule
+    Year & Democrat & Independent & Republican & Total \\
+    \midrule
+    2010 &   956 & 359 &   655 & 1,970 \\
+    2012 &   929 & 366 &   596 & 1,891 \\
+    2014 & 1,158 & 493 &   782 & 2,433 \\
+    2016 & 1,355 & 469 &   922 & 2,746 \\
+    2018 & 1,034 & 406 &   785 & 2,225 \\
+    2021 & 1,687 & 691 & 1,117 & 3,495 \\
+    2022 & 1,346 & 729 & 1,049 & 3,124 \\
+    2024 & 1,194 & 747 & 1,064 & 3,005 \\
+    \midrule
+    Total & 9,659 & 4,260 & 6,970 & 20,889 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figA1_unadjusted.pdf}
+  \caption*{\textbf{Figure A1.} Unadjusted, survey-weighted share reporting
+  being very happy, with 95\% confidence intervals.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figA2_predicted.pdf}
+  \caption*{\textbf{Figure A2.} Adjusted predicted probability of reporting
+  being very happy by party, with 95\% confidence intervals.}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption*{\textbf{Table A2.} Adjusted predicted probability of being very
+  happy by party, and the adjusted Republican $-$ Democrat gap (main model).
+  Probabilities in \%; gap in percentage points; 95\% CIs in brackets.}
+  \begin{tabular}{lcccc}
+    \toprule
+    Year & Democrat & Independent & Republican & Rep $-$ Dem gap ($p$) \\
+    \midrule
+    2010 & 28.3 & 25.9 & 28.4 & 0.1 [$-5.4$, 5.7] (0.963) \\
+    2012 & 24.6 & 31.7 & 41.1 & 16.6 [11.3, 21.9] ($<0.001$) \\
+    2014 & 31.0 & 32.0 & 33.4 & 2.4 [$-2.3$, 7.1] (0.324) \\
+    2016 & 29.1 & 29.7 & 32.5 & 3.4 [$-1.6$, 8.3] (0.184) \\
+    2018 & 29.1 & 31.4 & 33.7 & 4.6 [$-1.2$, 10.4] (0.122) \\
+    2021 & 15.7 & 19.2 & 23.8 & 8.1 [4.6, 11.6] ($<0.001$) \\
+    2022 & 21.9 & 22.3 & 28.4 & 6.5 [0.6, 12.4] (0.032) \\
+    2024 & 20.3 & 26.0 & 24.8 & 4.5 [$-0.3$, 9.3] (0.065) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figA3_robustness.pdf}
+  \caption*{\textbf{Figure A3.} Adjusted Republican $-$ Democrat gap by year
+  under alternative specifications, with 95\% confidence intervals.}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption*{\textbf{Table A3.} Change in the adjusted Republican $-$ Democrat
+  gap between periods, by specification (percentage points; 95\% CI in
+  brackets). All $p$-values $\geq 0.27$.}
+  \begin{tabular}{lccc}
+    \toprule
+    Specification & Pandemic $-$ Pre & Later $-$ Pre & Later $-$ Pandemic \\
+    \midrule
+    Main (\texttt{wtssps})        & 2.3 [$-1.8$, 6.3] & $-0.6$ [$-5.8$, 4.7] & $-2.8$ [$-8.6$, 2.9] \\
+    Weight: \texttt{wtssnrps}     & 2.2 [$-1.7$, 6.2] & $-0.8$ [$-5.9$, 4.4] & $-3.0$ [$-8.6$, 2.6] \\
+    Income complete cases         & 1.5 [$-2.8$, 5.8] & $-1.7$ [$-7.2$, 3.8] & $-3.2$ [$-9.1$, 2.8] \\
+    Strict party (no leaners)     & 1.1 [$-3.4$, 5.6] & $-1.4$ [$-7.9$, 5.2] & $-2.5$ [$-9.3$, 4.4] \\
+    Missing categories (age/race) & 1.8 [$-2.2$, 5.7] & 0.1 [$-5.1$, 5.4]    & $-1.6$ [$-7.3$, 4.0] \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption*{\textbf{Table A4.} Ordinal logistic model: Republican
+  coefficients (log-odds of a happier category; reference = Democrats in
+  2010). Joint test of party $\times$ year: $F = 2.32$ on 14 and 3,616 df,
+  $p = 0.003$.}
+  \begin{tabular}{lrrr}
+    \toprule
+    Term & Estimate & SE & $t$ \\
+    \midrule
+    Republican               & $-0.110$ & 0.128 & $-0.85$ \\
+    Republican $\times$ 2012 &  0.781 & 0.169 &  4.63 \\
+    Republican $\times$ 2014 &  0.178 & 0.163 &  1.09 \\
+    Republican $\times$ 2016 &  0.287 & 0.170 &  1.69 \\
+    Republican $\times$ 2018 &  0.355 & 0.175 &  2.03 \\
+    Republican $\times$ 2021 &  0.526 & 0.158 &  3.32 \\
+    Republican $\times$ 2022 &  0.396 & 0.201 &  1.97 \\
+    Republican $\times$ 2024 &  0.227 & 0.169 &  1.35 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+%-------------------------------------------------------------------
+\section*{Sources and use of AI tools}
+
+\textbf{Data.} Davern, Michael; Bautista, Rene; Freese, Jeremy; Herd,
+Pamela; and Morgan, Stephen L.; \textit{General Social Survey 1972--2024}.
+[Machine-readable data file]. Principal Investigator, Michael Davern;
+Co-Principal Investigators, Rene Bautista, Jeremy Freese, Pamela Herd, and
+Stephen L. Morgan. Sponsored by National Science Foundation. NORC ed.
+Chicago: NORC, 2026. 1 datafile and 1 codebook (2024 Release 3a).
+1 data file (75,699 logical records).
+
+\textbf{Literature.}
+
+Bock, S., and Schnabel, L. (2022). Distressed Democrats and relaxed
+Republicans? Partisanship and mental health during the COVID-19 pandemic.
+\textit{PLOS ONE}, 17(4), e0266562.
+
+Napier, J.~L., and Jost, J.~T. (2008). Why are conservatives happier than
+liberals? \textit{Psychological Science}, 19(6), 565--572.
+\url{https://doi.org/10.1111/j.1467-9280.2008.02124.x}
+
+NORC (n.d.). \textit{Frequently Asked Questions}. General Social Survey.
+\url{https://gss.norc.org/faq.html} (accessed November 29, 2026).
+
+NORC (2024). \textit{2021 GSS (Cross-section Study) Documentation and
+Public Use File Codebook} (Release 4). Chicago: NORC at the University of
+Chicago.
+
+Peltzman, S. (2023). The socio political demography of happiness. Working
+Paper No.~331, Stigler Center, University of Chicago Booth School of
+Business.
+
+Peltzman, S. (2026). The happiness crash of 2020. New Working Paper Series
+No.~379, Stigler Center for the Study of the Economy and the State, University
+of Chicago Booth School of Business. \url{https://hdl.handle.net/10419/339592}
+
+Pew Research Center (2008, October 23). \textit{Republicans: Still Happy
+Campers}. Washington, DC.
+
+Schnabel, L., Bock, S., and Hout, M. (2024). Switch to web-based surveys
+during COVID-19 pandemic left out the most religious, creating a false
+impression of rapid religious decline. \textit{Sociology of Religion}.
+\url{https://doi.org/10.1093/socrel/srad061}
+
+Wojcik, S.~P., Hovasapian, A., Graham, J., Motyl, M., and Ditto, P.~H.
+(2015). Conservatives report, but liberals display, greater happiness.
+\textit{Science}, 347(6227), 1243--1246.
+\url{https://doi.org/10.1126/science.1260817}
+
+\textbf{Software.} R; packages \texttt{survey} (Lumley),
+\texttt{marginaleffects} (Arel-Bundock, Greifer, and Heiss), \texttt{haven},
+\texttt{dplyr}, \texttt{tidyr}, \texttt{ggplot2}, and \texttt{knitr}.
+
+\textbf{Use of large language models.} I used Claude (Anthropic) to help write
+and debug the R code for data cleaning, survey-weighted modeling, and marginal
+effects; to check intermediate output; and to draft and edit parts of this
+report. Claude also suggested some of the robustness and sensitivity checks
+(missing-value categories for age and race, the comparison excluding 2012,
+and the test of whether the Republican--Democrat gap varies across years). I reviewed all code and output and verified every number reported here
+against the analysis output.
+
+\end{document}
